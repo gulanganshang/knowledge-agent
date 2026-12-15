@@ -16,6 +16,7 @@ vectorstore.py —— RAG 链路第 2 步：向量化 + 向量检索
 from __future__ import annotations
 import math
 import re
+import zlib
 from collections import Counter
 from dataclasses import dataclass
 
@@ -54,7 +55,9 @@ class HashEmbedder:
     def embed(self, text: str) -> list[float]:
         vec = [0.0] * self.dim
         for tok in tokenize(text):
-            idx = hash(tok) % self.dim
+            # 用 crc32 而不是内置 hash()：Python 3 的字符串 hash 每进程加盐，
+            # 换一次运行向量就会变，检索结果不可复现。
+            idx = zlib.crc32(tok.encode("utf-8")) % self.dim
             vec[idx] += 1.0
         norm = math.sqrt(sum(x * x for x in vec)) or 1.0
         return [x / norm for x in vec]

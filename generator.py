@@ -47,19 +47,6 @@ def build_context(chunks: list[Chunk]) -> str:
     return "\n".join(lines)
 
 
-def fallback_answer(question: str, chunks: list[Chunk]) -> str:
-    """无大模型时的确定性回退：直接拼接最相关的 chunk 原文，演示检索链路是否打通。"""
-    if not chunks:
-        return "未在知识库中找到相关依据。"
-    parts = [f"（依据 {c.section}）{c.text}" for c in chunks]
-    return "；".join(parts) + "。"
-
-
-def _context_from_prompt(prompt: str) -> str:
-    """从 prompt 中解析出【参考资料】原文，供回退模式使用。"""
-    return prompt.split("【参考资料】", 1)[-1].split("【用户问题】", 1)[0].strip()
-
-
 class LLMAdapter:
     """
     大模型适配层。默认本地模式（fallback）。
@@ -70,10 +57,10 @@ class LLMAdapter:
     USE_REAL = False
 
     def call(self, prompt: str) -> tuple[str, str]:
-        if self.USE_REAL:
-            text = self.call_real(prompt)
-            return text, "real-llm"
-        return fallback_answer_from_prompt(prompt), "local-fallback"
+        if not self.USE_REAL:
+            # 回退模式由 generate() 直接处理，不会走到这里；显式报错避免静默返回错误内容
+            raise RuntimeError("USE_REAL=False 时应由 generate() 走本地回退，不应调用 call()")
+        return self.call_real(prompt), "real-llm"
 
     def call_real(self, prompt: str) -> str:
         # 示例（取消注释并配置后使用）：

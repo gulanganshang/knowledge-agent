@@ -54,6 +54,46 @@ python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具
 - 知识库无依据 → 拒答（办公地址）
 - 英文产品名检索（CloudCare）
 
+### 实际输出（本地运行的真实结果）
+
+<details>
+<summary>展开：Agent 轨迹与拒答</summary>
+
+```text
+问题：年假需要提前多久申请？
+  [Reason] 判断问题「年假需要提前多久申请？」需要检索知识库
+  [Act] 调用知识库检索工具（混合检索：语义 + 关键词）
+  [Observe] 召回 1 个片段：请假制度
+  [Generate] 使用模型 local-fallback 生成答案
+  [Reflect] 校验通过，引用 1 条来源
+回答：（依据 请假制度）员工申请年假需提前 3 个工作日在 OA 系统提交…
+引用来源： [1] knowledge.md / 请假制度
+
+问题：公司的办公地址在哪里？
+  [Observe] 召回 0 个片段：
+  [Reflect] 无召回依据，按规则拒答，避免幻觉
+回答：未在知识库中找到相关依据。
+```
+
+</details>
+
+<details>
+<summary>展开：MCP 调用验证（握手 → 列工具 → 调工具 → 参数校验）</summary>
+
+```text
+① initialize → rag-knowledge-mcp（协议 2024-11-05）
+② tools/list → search_knowledge（必填 query）、answer_question（必填 question）
+③ search_knowledge「差旅报销」→ 命中 1 条：c001 报销规定
+④ 「公司的办公地址」→ count=0, empty=true（交给上层拒答）
+⑤ answer_question「CloudCare」→ 答案 + 引用 [产品信息]
+⑥ top_k=99 → isError：不能大于 10；foo → 不支持的参数；{} → 缺少必填参数 query
+⑦ no_such_tool → error -32602
+```
+
+</details>
+
+编排流程的可视化版本见 [agent流程图.html](agent流程图.html)，浏览器直接打开。
+
 ## 四、逐个模块读什么
 
 ### 1. `ingest.py`：文档怎么切块
@@ -64,6 +104,7 @@ python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具
 
 ### 2. `vectorstore.py`：检索怎么做到又准又全
 - `HashEmbedder`：演示用的词频哈希向量器，**不是真实语义向量**；注释里给了换成 bge-m3 的接口。
+- 哈希用 `zlib.crc32` 而非内置 `hash()`：后者每进程加盐，会导致同一文档在不同进程里向量不同、检索结果不可复现。
 - `BM25Index`：关键词精确匹配。
 - `rrf_fuse`：两路结果按排名融合（RRF），避免量纲不一致。
 - `hybrid_search`：相关性门槛，召回不足时返回空，交给上层拒答。
@@ -78,7 +119,19 @@ python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具
 - `KnowledgeTool`：把检索封装成可被 Agent 调用的工具。
 - `RAGAgent.run`：Reason（判断是否检索）→ Act（调用工具）→ Observe（拿结果）→ Generate → Reflect（校验依据）。
 - `AgentTrace`：记录每一步，方便看清 Agent 内部在做什么。
+- **注意**：`_needs_retrieval` 恒为 True，Reflect 只写日志不重检，所以这是一条线性链路，不是完整的 ReAct 循环。
 - **对应生产**：用 LangGraph 把这些节点串成状态图；工具可扩展为联网搜索、数据库查询、计算器等。
+
+### 5. `mcp_server.py`：怎么把能力变成"工具"
+- `TOOLS` 注册表：`name` + `description` + `inputSchema`，其中 description 决定模型会不会选中它。
+- `validate_arguments`：必填、类型、数值上下界、未知字段、默认值填充。
+- 错误分层：参数错误返回 `isError: true`（让模型改参数后重试），未知工具返回 JSON-RPC `-32602`。
+- 三个易踩的坑：stdout 只能输出协议消息（日志走 stderr）、每条消息必须按行 flush、notification 不能回包。
+
+### 6. `mcp_client_demo.py`：怎么验证接入是通的
+- 走完整链路：握手 → 发 `notifications/initialized` → 列工具 → 调工具 → 非法参数与未知工具。
+- **为什么用标准库手写**：本机 Python 3.9，官方 MCP SDK 要求 3.10+；换 SDK 时工具实现与 schema 都不用改。
+
 
 ## 五、从 Demo 升级到作品集项目的路线
 
