@@ -1,12 +1,12 @@
-# RAG + Agent 教学 Demo
+# Knowledge Agent
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#三运行方式)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20JSON--RPC-8b5cf6.svg)](mcp_server.py)
 
-一个从零搭建、可直接运行的最小示例，对应岗位 JD 中的 **RAG 知识增强** 与 **Agent 智能体落地** 两条主线。
-不依赖任何外部模型或数据库，标准库即可跑通；每个模块都预留了替换为生产组件的接口。
+面向企业内部知识库的问答 Agent：混合检索保证召回质量，工具调用保证可扩展，答案附引用以便溯源。
+核心链路零外部依赖，标准库即可跑通；Embedding、向量库与模型均按接口组织，可平滑替换。
 
 ## 一、它解决什么问题
 
@@ -117,16 +117,16 @@ python3 function_call_demo.py   # Function Calling：工具声明 → 调用意�
 - `MAX_STEPS` 防死循环；本地无模型时用规则化 Planner 代替，接 Ollama 只替换 `plan()`。
 
 
-## 五、从 Demo 升级到作品集项目的路线
+## 五、后续演进路线
 
 1. **换真实 Embedding**：把 `HashEmbedder` 换成 `bge-m3`，向量库存 FAISS / Chroma。
 2. **接本地大模型**：安装 Ollama，拉 Qwen2.5 / Llama，实现 `call_real`。
 3. **加 rerank**：召回后用 reranker 模型重排序，提升 Top-K 准确率。
 4. **加 Agent 工具**：除知识库外，再接一个计算器或联网搜索工具，体现 Function Call。
 5. **工程化**：FastAPI 包问答接口 + Docker 打包；建一套评测问题集，统计召回命中率、回答正确率、引用溯源率。
-6. **写进简历**：记录每一步选型理由与优化前后的指标对比（这正是面试时要讲的内容）。
+6. **沉淀决策记录**：记录每一步选型理由与优化前后的指标对比，便于复盘与回滚。
 
-## 六、建议动手练习
+## 六、可以继续扩展的方向
 
 - 往 `data/knowledge.md` 里加一段你自己熟悉的业务文档，观察检索是否命中。
 - 调 `chunk_text` 的 `max_chars` / `overlap`，对比召回和回答的变化。

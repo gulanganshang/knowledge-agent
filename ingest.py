@@ -7,7 +7,7 @@ ingest.py —— RAG 链路第 1 步：文档加载与切分（Chunking）
 - Split：把长文档切成带 overlap 的小块（chunk），每块保留来源信息
 - 后续 embed.py 会把这些小块转成向量入库
 
-教学要点：
+设计要点：
 - chunk 太大：检索上下文噪声多、还可能超出模型上下文窗口
 - chunk 太小：语义不完整，回答容易断章取义
 - overlap（重叠）：避免把一句完整的话从中间切断
@@ -54,7 +54,7 @@ def split_by_section(text: str) -> list[tuple[str, str]]:
 def chunk_text(text: str, max_chars: int = 120, overlap: int = 30) -> list[str]:
     """
     按句子切分并组装成固定长度的 chunk，块之间保留 overlap 字符。
-    教学用的简化版；生产环境一般按 token 数切分（如 LangChain 的 RecursiveCharacterTextSplitter）。
+    简化实现；生产环境一般按 token 数切分（如 LangChain 的 RecursiveCharacterTextSplitter）。
     """
     sentences = [s.strip() for s in re.split(r"(?<=[。！？\n])", text) if s.strip()]
     chunks: list[str] = []

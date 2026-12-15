@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-main.py —— Demo 入口：加载知识库 -> 建向量库 -> Agent 问答
+main.py —— 入口：加载知识库 -> 建向量库 -> Agent 问答
 
 运行方式：
     python3 main.py
@@ -50,7 +50,7 @@ def ask(agent: RAGAgent, question: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="RAG + Agent 教学 Demo")
+    parser = argparse.ArgumentParser(description="Knowledge Agent：RAG 检索 + Agent 编排")
     parser.add_argument("--interactive", action="store_true", help="交互问答模式")
     args = parser.parse_args()
 
