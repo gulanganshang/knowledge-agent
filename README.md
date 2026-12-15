@@ -1,0 +1,92 @@
+# RAG + Agent 教学 Demo
+
+一个从零搭建、可直接运行的最小示例，对应岗位 JD 中的 **RAG 知识增强** 与 **Agent 智能体落地** 两条主线。
+不依赖任何外部模型或数据库，标准库即可跑通；每个模块都预留了替换为生产组件的接口。
+
+## 一、它解决什么问题
+
+大模型的知识来自训练数据，不知道企业内部的最新资料。RAG（检索增强生成）的思路是：
+**先从知识库检索相关资料，再把资料连同问题一起交给模型回答**，从而做到有据可依、可溯源、减少幻觉。
+
+Agent 则在 RAG 之上加一层"自主决策"：理解问题 → 决定调用什么工具 → 执行检索 → 观察结果 → 生成并校验答案。
+
+## 二、目录与流程对应
+
+```
+rag_agent_demo/
+├── data/knowledge.md      # 示例知识库（企业 FAQ 语料）
+├── ingest.py             # ① 文档加载 + 切分（Chunking）
+├── vectorstore.py        # ② 向量化 + 混合检索（语义 + 关键词 + RRF 融合）
+├── generator.py          # ③ 上下文增强生成 + 引用溯源 + 拒答策略
+├── agent.py              # ④ Agent 编排：Reason → Act → Observe → Reflect 循环
+├── main.py               # 入口：建库 + 问答演示
+├── mcp_server.py         # ⑤ MCP Server：把检索/问答注册成工具（stdio + JSON-RPC）
+├── mcp_client_demo.py    # ⑥ MCP Client：握手 → 列工具 → 调用验证
+└── requirements.txt      # 升级到生产组件的可选依赖
+```
+
+数据流：
+
+```
+文档 → 切分成 chunk → 向量化入库 → 用户提问 → 混合检索召回片段
+     → 拼进 Prompt → 模型生成答案 → 校验依据/引用 → 输出
+```
+
+## 三、运行方式
+
+环境无第三方依赖，直接运行：
+
+```bash
+cd rag_agent_demo
+python3 main.py              # 跑内置 4 个演示问题
+python3 main.py --interactive   # 交互问答，输入 q 退出
+python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具、参数校验
+```
+
+内置演示覆盖三种情况：
+- 精确命中（年假申请）
+- 近义用词命中（差旅报销）
+- 知识库无依据 → 拒答（办公地址）
+- 英文产品名检索（CloudCare）
+
+## 四、逐个模块读什么
+
+### 1. `ingest.py`：文档怎么切块
+- `Chunk` 数据结构：内容 + 来源 + 小节，为回答时溯源做准备。
+- `split_by_section`：按标题切分。
+- `chunk_text`：按句子组装成固定长度块，块间保留 overlap（重叠）。
+- **思考点**：chunk 太大噪声多、太小语义断；overlap 防止一句话被切断。生产环境按 token 数切分。
+
+### 2. `vectorstore.py`：检索怎么做到又准又全
+- `HashEmbedder`：演示用的词频哈希向量器，**不是真实语义向量**；注释里给了换成 bge-m3 的接口。
+- `BM25Index`：关键词精确匹配。
+- `rrf_fuse`：两路结果按排名融合（RRF），避免量纲不一致。
+- `hybrid_search`：相关性门槛，召回不足时返回空，交给上层拒答。
+- **思考点**：向量检索懂近义但容易漏专有名词；关键词反之；混合检索互补。
+
+### 3. `generator.py`：怎么生成不瞎编的答案
+- `PROMPT_TEMPLATE`：约束模型"只依据参考资料回答，无依据就拒答，末尾标引用"。
+- `LLMAdapter`：模型适配层，默认本地回退；`call_real` 里留了接 Ollama 的注释示例。
+- `Answer`：答案文本 + 引用来源 + 完整 Prompt，便于复盘。
+
+### 4. `agent.py`：Agent 的决策循环
+- `KnowledgeTool`：把检索封装成可被 Agent 调用的工具。
+- `RAGAgent.run`：Reason（判断是否检索）→ Act（调用工具）→ Observe（拿结果）→ Generate → Reflect（校验依据）。
+- `AgentTrace`：记录每一步，方便看清 Agent 内部在做什么。
+- **对应生产**：用 LangGraph 把这些节点串成状态图；工具可扩展为联网搜索、数据库查询、计算器等。
+
+## 五、从 Demo 升级到作品集项目的路线
+
+1. **换真实 Embedding**：把 `HashEmbedder` 换成 `bge-m3`，向量库存 FAISS / Chroma。
+2. **接本地大模型**：安装 Ollama，拉 Qwen2.5 / Llama，实现 `call_real`。
+3. **加 rerank**：召回后用 reranker 模型重排序，提升 Top-K 准确率。
+4. **加 Agent 工具**：除知识库外，再接一个计算器或联网搜索工具，体现 Function Call。
+5. **工程化**：FastAPI 包问答接口 + Docker 打包；建一套评测问题集，统计召回命中率、回答正确率、引用溯源率。
+6. **写进简历**：记录每一步选型理由与优化前后的指标对比（这正是面试时要讲的内容）。
+
+## 六、建议动手练习
+
+- 往 `data/knowledge.md` 里加一段你自己熟悉的业务文档，观察检索是否命中。
+- 调 `chunk_text` 的 `max_chars` / `overlap`，对比召回和回答的变化。
+- 把哈希向量器替换成真实 Embedding，感受语义检索和词频向量的差别。
+- 给 Agent 再加一个"计算工具"（比如算报销总额），跑通一次多工具调用。

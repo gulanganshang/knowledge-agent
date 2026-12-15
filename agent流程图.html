@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent 编排流程图 · rag_agent_demo</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --sub:#6b7280;
+    --line:#cbd5e1; --build:#6366f1; --reason:#3b82f6; --act:#8b5cf6;
+    --observe:#0ea5e9; --gen:#10b981; --reflect:#f59e0b; --gate:#64748b; --reject:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","Microsoft YaHei",-apple-system,sans-serif;padding:32px 20px;line-height:1.6}
+  .wrap{max-width:920px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:22px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:28px;font-size:13px;color:var(--sub)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .dot.hollow{background:#fff;border:1.5px dashed #94a3b8}
+
+  .flow{display:flex;flex-direction:column;align-items:center;gap:0}
+  .node{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);
+    border-radius:12px;padding:16px 18px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+  .node .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:2px 10px;margin-bottom:6px}
+  .node h3{font-size:16px;margin-bottom:4px}
+  .node p{font-size:13.5px;color:var(--sub)}
+  .node .code{margin-top:8px;font-size:12.5px;color:#475569;background:#f1f5f9;border-radius:6px;padding:6px 10px;font-family:Menlo,Consolas,monospace}
+
+  .arrow{width:2px;height:34px;background:var(--line);position:relative}
+  .arrow::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+    border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--line)}
+  .arrow .lbl{position:absolute;left:12px;top:8px;font-size:12px;color:var(--sub);white-space:nowrap}
+
+  /* 配色 */
+  .n-build{border-left-color:var(--build)} .n-build .tag{background:var(--build)}
+  .n-start{border-left-color:var(--reason)} .n-start .tag{background:var(--reason)}
+  .n-decide{border-left-color:var(--reason)} .n-decide .tag{background:var(--reason)}
+  .n-act{border-left-color:var(--act)} .n-act .tag{background:var(--act)}
+  .n-observe{border-left-color:var(--observe)} .n-observe .tag{background:var(--observe)}
+  .n-gen{border-left-color:var(--gen)} .n-gen .tag{background:var(--gen)}
+  .n-gate{border-left-color:var(--gate)} .n-gate .tag{background:var(--gate)}
+  .n-reflect{border-left-color:var(--reflect)} .n-reflect .tag{background:var(--reflect)}
+  .n-reject{border-left-color:var(--reject)} .n-reject .tag{background:var(--reject)}
+
+  /* 死代码分支：虚线 + 降低存在感 */
+  .n-dead{border-style:dashed;border-left-style:dashed;border-left-color:#94a3b8;background:#fafafa;box-shadow:none}
+  .n-dead .tag{background:#94a3b8}
+  .n-dead h3,.n-dead p{color:#94a3b8}
+  .n-dead .code{background:#f4f4f5;color:#a1a1aa}
+  .badge{display:inline-block;font-size:11px;font-weight:700;color:#b91c1c;background:#fee2e2;
+    border:1px solid #fecaca;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+
+  .branch{display:flex;gap:24px;justify-content:center;width:100%;max-width:760px}
+  .branch .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:0}
+  .branch .col .node{max-width:100%}
+  .branch .col .node{flex:0 0 auto}
+
+  .phase{max-width:760px;width:100%;font-size:12px;font-weight:700;letter-spacing:.08em;color:#94a3b8;
+    text-transform:uppercase;margin:6px 0 14px;display:flex;align-items:center;gap:10px}
+  .phase::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .note{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .note h3{font-size:15px;margin-bottom:10px}
+  .note ul{padding-left:18px;font-size:13.5px;color:var(--sub)}
+  .note li{margin:6px 0}
+  code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-family:Menlo,Consolas,monospace;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Agent 编排流程图（对应 agent.py）</h1>
+  <p class="lead">实现形态是<b>线性链式编排（Router + Chain）</b>：Reason 决策 → 检索 → 生成 → 校验 → 输出。
+  本 demo <b>没有回边、没有重试、没有再规划</b>，因此不是 ReAct 循环。每一步都标注了对应代码行号。</p>
+
+  <div class="legend">
+    <span><i class="dot" style="background:var(--build)"></i>建库（离线一次）</span>
+    <span><i class="dot" style="background:var(--reason)"></i>Reason 决策</span>
+    <span><i class="dot" style="background:var(--act)"></i>Act 行动</span>
+    <span><i class="dot" style="background:var(--observe)"></i>Observe 观察</span>
+    <span><i class="dot" style="background:var(--gen)"></i>Generate 生成</span>
+    <span><i class="dot" style="background:var(--gate)"></i>判断分支</span>
+    <span><i class="dot" style="background:var(--reflect)"></i>Reflect 记录</span>
+    <span><i class="dot" style="background:var(--reject)"></i>拒答</span>
+    <span><i class="dot hollow"></i>死代码（不会执行）</span>
+  </div>
+
+  <div class="flow">
+
+    <div class="phase">阶段一 · 建库（进程启动时执行一次）</div>
+
+    <div class="node n-build">
+      <span class="tag">建库 ①</span>
+      <h3>文档切分：knowledge.md → Chunk 列表</h3>
+      <p>按二级标题分节，再按句子组装成 120 字、带 30 字重叠的片段，每块保留 source / section 供溯源。</p>
+      <div class="code">ingest.py L75–92 · build_chunks(DATA_FILE)</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="node n-build">
+      <span class="tag">建库 ②</span>
+      <h3>入库：建向量 + 建关键词索引</h3>
+      <p>HashEmbedder 生成 256 维词频向量，同时构建 BM25 索引，全部放在内存里；然后组装 RAGAgent。</p>
+      <div class="code">main.py L28–33 · store.add(chunks) → RAGAgent(store)</div>
+    </div>
+
+    <div class="arrow"><span class="lbl">知识库就绪</span></div>
+
+    <div class="phase">阶段二 · 单次问答（每个问题走一遍，无循环）</div>
+
+    <div class="node n-start">
+      <span class="tag">入口</span>
+      <h3>接收用户问题 <code>run(question)</code></h3>
+      <p>每次提问新建一个过程记录本 AgentTrace，清空上一轮的执行痕迹。</p>
+      <div class="code">agent.py L59 · self.trace = AgentTrace()</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="node n-decide">
+      <span class="tag">Reason 决策</span>
+      <h3>是否需要调用检索工具？</h3>
+      <p><code>_needs_retrieval()</code> 当前写死 <code>return True</code>，即所有问题都查知识库。生产环境应由模型输出结构化决策：是否调工具、调哪个工具。</p>
+      <div class="code">agent.py L52–56 · _needs_retrieval(question) → True</div>
+    </div>
+
+    <div class="branch">
+      <div class="col">
+        <div class="arrow"><span class="lbl">不需要检索</span></div>
+        <div class="node n-dead">
+          <span class="tag">直接回答</span>
+          <h3>无工具直接生成 <span class="badge">死代码</span></h3>
+          <p>因为判断恒为 True，这条分支永远不会进入。若命中，会直接返回答案并跳过下方校验——图中不连向校验节点，正是这个原因。</p>
+          <div class="code">agent.py L62–65 · generate(question, [], llm) → return</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="arrow"><span class="lbl">需要检索（实际唯一路径）</span></div>
+        <div class="node n-act">
+          <span class="tag">Act 行动</span>
+          <h3>调用知识库检索工具</h3>
+          <p>KnowledgeTool.run() 封装向量库，对外统一入口；内部走混合检索（语义 + 关键词 + RRF 融合）。</p>
+          <div class="code">agent.py L68–69 · chunks = self.tool.run(question)</div>
+        </div>
+
+        <div class="arrow"></div>
+
+        <div class="node n-observe">
+          <span class="tag">Observe 观察</span>
+          <h3>拿到召回的文档片段</h3>
+          <p>记录召回数量与所属小节，作为生成答案的依据；片段来自 ingest.py 的 Chunk。</p>
+          <div class="code">agent.py L70–71 · 记录 chunks 的 section</div>
+        </div>
+
+        <div class="arrow"></div>
+
+        <div class="node n-gen">
+          <span class="tag">Generate 生成</span>
+          <h3>基于上下文组织答案</h3>
+          <p>generate() 把问题 + 召回片段拼进 Prompt，调用模型适配层；无真实模型时走本地回退。</p>
+          <div class="code">agent.py L74–75 · generate(question, chunks, llm)</div>
+        </div>
+
+        <div class="arrow"></div>
+      </div>
+    </div>
+
+    <div class="node n-gate">
+      <span class="tag">判断</span>
+      <h3>召回片段是否为空？</h3>
+      <p>答案文本在生成阶段就已定型；这里只决定写进轨迹的是“拒答”还是“校验通过”，两条路都会经过 Reflect 记录。</p>
+      <div class="code">agent.py L78 · if not chunks</div>
+    </div>
+
+    <div class="branch">
+      <div class="col">
+        <div class="arrow"><span class="lbl">为空 → 拒答</span></div>
+        <div class="node n-reject">
+          <span class="tag">拒答</span>
+          <h3>输出“未在知识库中找到相关依据”</h3>
+          <p>拒答话术由生成阶段产生，不是校验环节拦截的：chunks 为空时直接返回固定话术，不调用模型。轨迹同时记录一条「无召回依据，按规则拒答」。</p>
+          <div class="code">generator.py L91–95 · fallback_answer_from_chunks([])</div>
+        </div>
+        <div class="arrow"></div>
+      </div>
+      <div class="col">
+        <div class="arrow"><span class="lbl">不为空 → 校验通过</span></div>
+        <div class="node n-reflect">
+          <span class="tag">Reflect 记录</span>
+          <h3>仅记录校验结果，不拦截、不修复</h3>
+          <p>有依据时往轨迹里写一条“引用 N 条来源”；这里没有重检、没有回边，答案也不会被改写。</p>
+          <div class="code">agent.py L78–81 · 只调用 self.trace.log(...)</div>
+        </div>
+        <div class="arrow"></div>
+      </div>
+    </div>
+
+    <div class="node n-start">
+      <span class="tag">输出</span>
+      <h3>返回 Answer（答案 + 引用来源 + 完整 Prompt）</h3>
+      <p>交回 main.py 展示答案、来源列表与执行轨迹。</p>
+      <div class="code">agent.py L83 · return answer</div>
+    </div>
+
+  </div>
+
+  <div class="note">
+    <h3>与代码的对应关系（易错点）</h3>
+    <ul>
+      <li><b>拒绝幻觉不等于 Reflect 拦截</b>：拒答发生在 <code>generator.py</code> 的空片段分支，<code>agent.py</code> 的 Reflect 只写日志。</li>
+      <li><b>不是 ReAct 循环</b>：没有重试、没有“观察→再决策”的回边；<code>agent.py</code> 文件头注释提到的“回退重检”并未实现。</li>
+      <li><b>左分支是死代码</b>：<code>_needs_retrieval()</code> 恒为 True，图里用虚线标出，避免误以为存在两条真实路径。</li>
+      <li><b>建库只做一次</b>：切分与入库在进程启动时完成，之后每次提问复用同一份内存索引。</li>
+      <li><b>扩展点</b>：<code>KnowledgeTool</code>（L35–43）新增工具只要同样实现 <code>run()</code>；生产环境用 <code>LangGraph</code> 把这些节点串成状态图，才是真正的带条件分支与回边的编排。</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

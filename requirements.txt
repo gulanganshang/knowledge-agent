@@ -1,0 +1,19 @@
+# 本 Demo 核心流程仅使用 Python 标准库，可直接运行，无需安装依赖。
+# 以下为升级到真实生产链路时可选安装的依赖（按需取消注释）：
+
+# ---- 真实 Embedding 与向量库 ----
+# langchain-huggingface   # bge-m3 等中文 Embedding 模型
+# faiss-cpu               # 向量检索库（已验证可在本机安装）
+# chromadb                # 轻量向量库，备选
+# rank-bm25               # 标准 BM25 关键词检索
+
+# ---- Agent 编排框架 ----
+# langgraph               # 生产级状态图编排（替代本 demo 的函数模拟循环）
+# langchain-core
+
+# ---- 本地大模型 ----
+# ollama                  # 本地运行 Qwen / Llama（需另装 Ollama 程序）
+
+# ---- 服务化 ----
+# fastapi                 # 把问答能力包成 HTTP 接口
+# uvicorn
