@@ -27,6 +27,7 @@ rag_agent_demo/
 ├── main.py               # 入口：建库 + 问答演示
 ├── mcp_server.py         # ⑤ MCP Server：把检索/问答注册成工具（stdio + JSON-RPC）
 ├── mcp_client_demo.py    # ⑥ MCP Client：握手 → 列工具 → 调用验证
+├── function_call_demo.py # ⑦ Function Calling：tools 定义 → tool_calls → 执行 → 回填
 └── requirements.txt      # 升级到生产组件的可选依赖
 ```
 
@@ -46,6 +47,7 @@ cd rag_agent_demo
 python3 main.py              # 跑内置 4 个演示问题
 python3 main.py --interactive   # 交互问答，输入 q 退出
 python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具、参数校验
+python3 function_call_demo.py   # Function Calling：工具声明 → 调用意图 → 执行 → 回填
 ```
 
 内置演示覆盖三种情况：
@@ -103,6 +105,12 @@ python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具
 ### 6. `mcp_client_demo.py`：怎么验证接入是通的
 - 走完整链路：握手 → 发 `notifications/initialized` → 列工具 → 调工具 → 非法参数与未知工具。
 - **为什么用标准库手写**：本机 Python 3.9，官方 MCP SDK 要求 3.10+；换 SDK 时工具实现与 schema 都不用改。
+
+### 7. `function_call_demo.py`：模型怎么"决定调用工具"
+- 工具定义直接复用 MCP 的 `inputSchema`，转换成 OpenAI 兼容的 `tools` 格式。
+- 两轮结构：第一轮模型只返回 `tool_calls`（工具名 + JSON 参数），应用校验并执行；结果作为 `role=tool` 消息回填，第二轮模型才给最终答案。
+- 错误回填：参数越界时把错误文本回填给"模型"，它读到后修正参数重试——这就是 Function Calling 的自愈能力。
+- `MAX_STEPS` 防死循环；本地无模型时用规则化 Planner 代替，接 Ollama 只替换 `plan()`。
 
 
 ## 五、从 Demo 升级到作品集项目的路线
