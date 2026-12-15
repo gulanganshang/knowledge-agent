@@ -66,6 +66,10 @@ python3 function_call_demo.py   # Function Calling：工具声明 → 调用意�
 
 ![MCP 接入验证](docs/screenshots/demo-mcp.png)
 
+`python3 function_call_demo.py`：模型只给调用意图，应用执行并回填，含参数错误自愈
+
+![Function Calling 闭环](docs/screenshots/demo-function-call.png)
+
 编排流程的可视化版本见 [agent-flow.html](agent-flow.html)，浏览器直接打开。
 
 ## 四、逐个模块读什么
