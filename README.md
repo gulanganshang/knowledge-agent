@@ -18,7 +18,7 @@ Agent 则在 RAG 之上加一层"自主决策"：理解问题 → 决定调用�
 ## 二、目录与流程对应
 
 ```
-rag_agent_demo/
+knowledge-agent/
 ├── data/knowledge.md      # 示例知识库（企业 FAQ 语料）
 ├── ingest.py             # ① 文档加载 + 切分（Chunking）
 ├── vectorstore.py        # ② 向量化 + 混合检索（语义 + 关键词 + RRF 融合）
@@ -43,7 +43,7 @@ rag_agent_demo/
 环境无第三方依赖，直接运行：
 
 ```bash
-cd rag_agent_demo
+cd knowledge-agent
 python3 main.py              # 跑内置 4 个演示问题
 python3 main.py --interactive   # 交互问答，输入 q 退出
 python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具、参数校验
