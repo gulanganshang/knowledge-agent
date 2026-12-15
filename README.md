@@ -1,5 +1,10 @@
 # RAG + Agent 教学 Demo
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#三运行方式)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20JSON--RPC-8b5cf6.svg)](mcp_server.py)
+
 一个从零搭建、可直接运行的最小示例，对应岗位 JD 中的 **RAG 知识增强** 与 **Agent 智能体落地** 两条主线。
 不依赖任何外部模型或数据库，标准库即可跑通；每个模块都预留了替换为生产组件的接口。
 
