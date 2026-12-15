@@ -54,45 +54,17 @@ python3 mcp_client_demo.py   # MCP 接入验证：握手、列工具、调工具
 - 知识库无依据 → 拒答（办公地址）
 - 英文产品名检索（CloudCare）
 
-### 实际输出（本地运行的真实结果）
+### 实际运行效果
 
-<details>
-<summary>展开：Agent 轨迹与拒答</summary>
+`python3 main.py`：Agent 轨迹、命中与无依据拒答
 
-```text
-问题：年假需要提前多久申请？
-  [Reason] 判断问题「年假需要提前多久申请？」需要检索知识库
-  [Act] 调用知识库检索工具（混合检索：语义 + 关键词）
-  [Observe] 召回 1 个片段：请假制度
-  [Generate] 使用模型 local-fallback 生成答案
-  [Reflect] 校验通过，引用 1 条来源
-回答：（依据 请假制度）员工申请年假需提前 3 个工作日在 OA 系统提交…
-引用来源： [1] knowledge.md / 请假制度
+![main.py 运行输出](docs/screenshots/demo-qa.png)
 
-问题：公司的办公地址在哪里？
-  [Observe] 召回 0 个片段：
-  [Reflect] 无召回依据，按规则拒答，避免幻觉
-回答：未在知识库中找到相关依据。
-```
+`python3 mcp_client_demo.py`：握手 → 列工具 → 调工具 → 参数校验
 
-</details>
+![MCP 接入验证](docs/screenshots/demo-mcp.png)
 
-<details>
-<summary>展开：MCP 调用验证（握手 → 列工具 → 调工具 → 参数校验）</summary>
-
-```text
-① initialize → rag-knowledge-mcp（协议 2024-11-05）
-② tools/list → search_knowledge（必填 query）、answer_question（必填 question）
-③ search_knowledge「差旅报销」→ 命中 1 条：c001 报销规定
-④ 「公司的办公地址」→ count=0, empty=true（交给上层拒答）
-⑤ answer_question「CloudCare」→ 答案 + 引用 [产品信息]
-⑥ top_k=99 → isError：不能大于 10；foo → 不支持的参数；{} → 缺少必填参数 query
-⑦ no_such_tool → error -32602
-```
-
-</details>
-
-编排流程的可视化版本见 [agent流程图.html](agent流程图.html)，浏览器直接打开。
+编排流程的可视化版本见 [agent-flow.html](agent-flow.html)，浏览器直接打开。
 
 ## 四、逐个模块读什么
 
