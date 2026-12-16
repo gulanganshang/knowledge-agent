@@ -17,6 +17,8 @@ Agent 则在 RAG 之上加一层"自主决策"：理解问题 → 决定调用�
 
 ## 二、目录与流程对应
 
+![链路架构：切分 → 双路召回 → 融合门槛 → 生成校验](docs/knowledge-agent-flow.svg)
+
 ```
 knowledge-agent/
 ├── data/knowledge.md      # 示例知识库（企业 FAQ 语料）
