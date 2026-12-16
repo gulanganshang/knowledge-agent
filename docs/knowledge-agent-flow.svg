@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-label="Knowledge Agent 链路：切分、双路召回、RRF 融合与相关性门槛、生成与引用校验，下方为拒答分支与工具层">
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 1 L7 4 L1 7 Z" fill="#5b6472"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="720" height="330" fill="#ffffff"/>
+
+  <text x="40" y="34" font-family="PingFang SC, -apple-system, sans-serif" font-size="16" font-weight="600" fill="#1a1f29">Knowledge Agent 链路</text>
+  <text x="40" y="54" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">主链路 ① → ④；虚线框为可后挂的分支</text>
+
+  <g fill="none" stroke="#5b6472" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+    <path d="M172 112 H200"/>
+    <path d="M340 112 H368"/>
+    <path d="M508 112 H536"/>
+    <path d="M442 144 V208"/>
+    <path d="M274 216 V152"/>
+  </g>
+
+  <g>
+    <rect x="40" y="80" width="132" height="64" rx="8" fill="#f6f7f9" stroke="#d8dde6" stroke-width="1.5"/>
+    <text x="56" y="108" font-family="PingFang SC, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1a1f29">① 切分</text>
+    <text x="56" y="130" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">分节 + 句子</text>
+  </g>
+
+  <g>
+    <rect x="208" y="80" width="132" height="64" rx="8" fill="#f6f7f9" stroke="#d8dde6" stroke-width="1.5"/>
+    <text x="224" y="108" font-family="PingFang SC, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1a1f29">② 双路召回</text>
+    <text x="224" y="130" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">向量 + BM25</text>
+  </g>
+
+  <g>
+    <rect x="376" y="80" width="132" height="64" rx="8" fill="#f6f7f9" stroke="#1f7a4d" stroke-width="2"/>
+    <text x="392" y="108" font-family="PingFang SC, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1a1f29">③ RRF 融合</text>
+    <text x="392" y="130" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">相关性门槛</text>
+  </g>
+
+  <g>
+    <rect x="544" y="80" width="136" height="64" rx="8" fill="#f6f7f9" stroke="#d8dde6" stroke-width="1.5"/>
+    <text x="560" y="108" font-family="PingFang SC, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1a1f29">④ 生成 + 校验</text>
+    <text x="560" y="130" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">引用 · 来源</text>
+  </g>
+
+  <g>
+    <rect x="208" y="216" width="132" height="64" rx="8" fill="#ffffff" stroke="#d8dde6" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="224" y="244" font-family="PingFang SC, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1a1f29">工具层</text>
+    <text x="224" y="266" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">MCP / FC</text>
+  </g>
+
+  <g>
+    <rect x="376" y="216" width="132" height="64" rx="8" fill="#ffffff" stroke="#d8dde6" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="392" y="244" font-family="PingFang SC, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1a1f29">拒答</text>
+    <text x="392" y="266" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">无依据不生成</text>
+  </g>
+
+  <g>
+    <rect x="120" y="168" width="92" height="24" rx="12" fill="#ffffff" stroke="#d8dde6" stroke-width="1"/>
+    <text x="132" y="185" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">tool_calls</text>
+  </g>
+
+  <g>
+    <rect x="336" y="168" width="96" height="24" rx="12" fill="#ffffff" stroke="#d8dde6" stroke-width="1"/>
+    <text x="348" y="185" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">未达门槛</text>
+  </g>
+
+  <text x="40" y="312" font-family="PingFang SC, -apple-system, sans-serif" font-size="12" fill="#5b6472">③ 门槛决定走拒答还是进生成：拒答靠检索侧拦截，不只靠 Prompt 约束。</text>
+</svg>
